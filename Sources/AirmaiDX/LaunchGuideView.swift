@@ -122,7 +122,7 @@ struct LaunchGuideView: View {
         case .reinstall:
             Button("诊断与恢复") { model.leaveSetup(for: .diagnostics) }.buttonStyle(.borderedProminent)
         case .runtimeDownload:
-            Button("Download and Install") { model.continueSetup(installRuntime: true) }
+            Button("下载并安装") { model.continueSetup(installRuntime: true) }
                 .buttonStyle(.borderedProminent)
         case .rosetta:
             retryButton
@@ -144,7 +144,7 @@ struct LaunchGuideView: View {
         case .packageComponents: "检查 HDD 文件"
         case .rosetta: "安装 Rosetta"
         case .reinstall: "重新安装 AirmaiDX"
-        case .runtimeDownload: "Install Runtime"
+        case .runtimeDownload: "安装运行组件"
         case .otherGame: "已有游戏在运行"
         case .prepareFailed: "无法准备运行环境"
         case .launchFailed: "游戏启动失败"

@@ -11,7 +11,7 @@ AirmaiDX is a macOS launcher for rhythm-game installations you already have. It 
 
 ## Install
 
-Download the DMG from [Releases](https://github.com/finnoscar/AirmaiDX/releases). Drag AirmaiDX into Applications, open it, and select your game folder. The first setup asks before downloading Wine, DXMT, and the Visual C++ runtime directly from their publishers. Allow about 355 MB of downloads, plus disk space for the installed runtime and per-game environment.
+Download the DMG from [Releases](https://github.com/finnoscar/AirmaiDX/releases). Drag AirmaiDX into Applications, open it, and select your game folder. The first setup asks before downloading Wine, DXMT, and the Visual C++ runtime directly from their publishers. Allow about 444 MB of downloads, plus disk space for the installed runtime and per-game environment.
 
 The preview requires an Apple silicon Mac, macOS 15 or later, and Rosetta 2 for the Windows runtime. The DMG is ad hoc signed and is not notarized. If macOS blocks a verified copy, see [Apple’s instructions for opening apps from outside the App Store](https://support.apple.com/102445).
 

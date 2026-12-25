@@ -548,6 +548,16 @@
 "包内启动检查已变化，请重试。" = "The startup checks changed. Please try again.";
 "运行组件校验失败，请重新安装 AirmaiDX。" = "The bundled runtime failed verification. Reinstall AirmaiDX.";
 "HDD 未连接或文件夹已移动，请接入磁盘后重试，或重新选择 HDD。" = "The drive is disconnected or the folder has moved. Reconnect the drive or select the HDD again.";
+"安装运行组件" = "Install Runtime Components";
+"下载并安装" = "Download and Install";
+"运行此 HDD 需要 Wine、DXMT 和 Visual C++ 运行库。AirmaiDX 将从 GitHub 和 Microsoft 下载约 444 MB 的文件。" = "This HDD requires Wine, DXMT, and the Visual C++ runtime. AirmaiDX will download about 444 MB from GitHub and Microsoft.";
+"正在下载 Wine…" = "Downloading Wine…";
+"正在下载 Wine 证书模块…" = "Downloading the Wine certificate module…";
+"正在下载 DXMT 和运行库…" = "Downloading DXMT and runtime libraries…";
+"正在下载 Visual C++ 运行库…" = "Downloading the Visual C++ runtime…";
+"正在安装运行组件…" = "Installing runtime components…";
+"已安装运行组件。" = "Runtime components installed.";
+"Wine 证书模块校验失败，请重新下载。" = "The Wine certificate module failed verification. Download it again.";
 "自定义分辨率" = "Custom";
 "渲染尺寸（像素）" = "Rendering Size (Pixels)";
 "宽度" = "Width";
