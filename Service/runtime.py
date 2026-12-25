@@ -171,7 +171,7 @@ def _prepare(store,runtime,game_id,emit):
     mods=pkg/'Mods'
     if not detect_mod(pkg) or not (pkg/'MelonLoader/net35/MelonLoader.dll').is_file():
         raise ValueError('游戏包缺少 MelonLoader 或可识别的 MelonLoader 模组，请在诊断页查看缺失的组件。')
-    for name in ['AirmaiBootTrace.dll','AirmaiDisplayTrace.dll','AirmaiDisplayBridge.dll']:
+    for name in ['AirmaiBootTrace.dll','AirmaiDisplayTrace.dll','AirmaiDisplayBridge.dll','AirmaiHttpBridge.dll']:
         shutil.copy2(runtime/'helpers'/name,mods/name)
     preset=json.loads((runtime/'sdez170-preset.json').read_text())
     config=pkg/'AquaMai.toml'

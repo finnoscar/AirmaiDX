@@ -12,7 +12,7 @@ def worker_python(root):
 def native_fingerprint(root):
     digest=hashlib.sha256()
     for path in sorted((root/'Native').iterdir()):
-        if path.suffix in ['.c','.cs','.swift']:
+        if path.suffix in ['.c','.cs','.h','.swift']:
             digest.update(path.name.encode());digest.update(path.read_bytes())
     digest.update((root/'Tools/build_app.py').read_bytes())
     return digest.hexdigest()

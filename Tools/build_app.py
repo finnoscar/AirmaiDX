@@ -100,6 +100,7 @@ def main():
         run([cc,*common,ROOT/'Native'/src,'-o',RUNTIME/'helpers'/name,'-Wl,--entry,'+entry,'-Wl,--subsystem,windows',*['-l'+x for x in libs]])
     for src,name in [('Transport.c','AirmaiTransport.dll'),('EOFCompatibility.c','AirmaiEOF.dll')]:
         run([cc,*common,'-shared',ROOT/'Native'/src,'-o',RUNTIME/'helpers'/name,'-Wl,--entry,DllMain','-lkernel32','-lws2_32'])
+    run([cc,*common,'-shared',ROOT/'Native/WinHttpCompatibility.c','-o',RUNTIME/'helpers/AirmaiWinHttp.dll','-Wl,--entry,DllMain','-lkernel32','-lwinhttp'])
     run([cc,*common,'-shared',ROOT/'Native/PhoneReader.c','-o',RUNTIME/'helpers/AirmaiPhoneReader.dll','-Wl,--entry,DllMain','-lkernel32'])
     run(['swiftc','-target','arm64-apple-macos15.0',ROOT/'Native/PhoneReaderBonjour.swift','-o',RUNTIME/'helpers/phone-reader-bonjour'])
     run(['swiftc','-target','arm64-apple-macos15.0',ROOT/'Native/DisplayInventory.swift','-o',RUNTIME/'helpers/display-inventory'])
@@ -108,7 +109,7 @@ def main():
     run(['swiftc','-target','arm64-apple-macos15.0',ROOT/'Native/LibraryTrash.swift','-o',RUNTIME/'helpers/library-trash'])
     run(['clang','-arch','x86_64','-mmacosx-version-min=15.0','-dynamiclib','-Wl,-install_name,@rpath/AirmaiNetworkInterface.dylib','-O2','-Wall','-Wextra','-Werror',ROOT/'Native/NetworkInterface.c','-o',RUNTIME/'helpers/AirmaiNetworkInterface.dylib'])
     run(['codesign','--force','--sign','-',RUNTIME/'helpers/AirmaiNetworkInterface.dylib'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    for source in ['AirmaiBootTrace','AirmaiHdxNativeTouch','AirmaiHdxNativeLed','AirmaiDisplayTrace','AirmaiDisplayBridge','AirmaiControllerInput','AirmaiMouseInput']:
+    for source in ['AirmaiBootTrace','AirmaiHdxNativeTouch','AirmaiHdxNativeLed','AirmaiDisplayTrace','AirmaiDisplayBridge','AirmaiHttpBridge','AirmaiControllerInput','AirmaiMouseInput']:
         run([a.dotnet,compiler,
              '/nologo','/target:library','/nostdlib+','/optimize+','/deterministic+','/out:'+str(RUNTIME/'helpers'/(source+'.dll')),
              *['/reference:'+str(r) for r in references],ROOT/'Native'/(source+'.cs')])

@@ -15,6 +15,14 @@ Tools/.venv-portable/bin/python -m unittest discover -s Tests -p 'test_*.py'
 
 Native tests that call an external compiler or a platform tool require that tool to be available. The preview adapter snapshot and both Xcode schemes are checked in. After changing the input list or native project layout, run `python3 Tools/generate_xcode_project.py` to regenerate the Xcode project. The iOS target needs your own signing team to run on an iPhone. It does not require Mac runtime components.
 
+The optional WinHTTP loopback test uses a fresh Wine prefix and a test plugin. It needs an assembled runtime containing `wine/bin/wine` and `dependencies/`. It sends requests only to a local listener and uses no game files.
+
+```sh
+AIRMAIDX_WINE_RUNTIME='/path/to/assembled/Runtime' \
+AIRMAIDX_MINGW='/path/to/x86_64-w64-mingw32-gcc' \
+Tools/.venv-portable/bin/python -m unittest Tests.test_winhttp
+```
+
 ## Build the macOS app
 
 Use LLVM-MinGW with the x86_64 Windows target, a .NET SDK with Roslyn, and CMake. Set `--game-references` to the `Package` directory of an installation you own. The build reads `Sinmai_Data/Managed/*.dll`, `MelonLoader/net35/MelonLoader.dll`, and `MelonLoader/net35/0Harmony.dll` as compiler references. It does not copy those files into the app or modify them.

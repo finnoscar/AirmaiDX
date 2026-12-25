@@ -233,6 +233,7 @@ class ReliabilityTests(unittest.TestCase):
         before=compatibility.core_signature(self.package)
         mods=self.package/'Mods';mods.mkdir()
         (mods/'AirmaiBootTrace.dll').write_bytes(b'owned')
+        (mods/'AirmaiHttpBridge.dll').write_bytes(b'owned')
         self.assertEqual(before,compatibility.core_signature(self.package))
 
     def testMissingRosettaProducesAnExplicitPrerequisiteError(self):
