@@ -43,12 +43,55 @@ static void save(const char *phase,BOOL changed){
         }out("}");
     }out("]}\n");write_line(f);CloseHandle(f);
 }
+static LONG client_dimension(const WCHAR *key){
+    WCHAR value[16];DWORD n=GetEnvironmentVariableW(key,value,16);
+    if(!n||n>=16)return 0;
+    LONG result=0;
+    for(DWORD i=0;i<n;i++){
+        if(value[i]<'0'||value[i]>'9')return 0;
+        result=result*10+value[i]-'0';if(result>65535)return 0;
+    }
+    return result;
+}
+static BOOL fixed_window(RECT work,LONG_PTR style,LONG_PTR ex){
+    LONG w=client_dimension(L"AIRMAIDX_CLIENT_WIDTH"),h=client_dimension(L"AIRMAIDX_CLIENT_HEIGHT");
+    if(!w||!h)return FALSE;
+    // Keep a movable title bar. Neither the resize grip nor maximize may
+    // change the scene's aspect ratio between pointer samples.
+    style=(style&~(WS_POPUP|WS_THICKFRAME|WS_MAXIMIZEBOX|WS_MAXIMIZE))|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX;
+    ex&=~(WS_EX_DLGMODALFRAME|WS_EX_WINDOWEDGE|WS_EX_CLIENTEDGE);
+    RECT frame={0};
+    if(!AdjustWindowRectEx(&frame,(DWORD)style,FALSE,(DWORD)ex))return FALSE;
+    LONG frame_w=frame.right-frame.left,frame_h=frame.bottom-frame.top;
+    LONG max_w=work.right-work.left-frame_w,max_h=work.bottom-work.top-frame_h;
+    if(max_w<=0||max_h<=0)return FALSE;
+    if(w>max_w||h>max_h){
+        if((LONGLONG)max_w*h<(LONGLONG)max_h*w){
+            h=(LONG)(((LONGLONG)h*max_w+w/2)/w);w=max_w;
+        }else{
+            w=(LONG)(((LONGLONG)w*max_h+h/2)/h);h=max_h;
+        }
+        if(w<1)w=1;
+        if(h<1)h=1;
+    }
+    SetWindowLongPtrW(game_hwnd,GWL_STYLE,style);
+    SetWindowLongPtrW(game_hwnd,GWL_EXSTYLE,ex);
+    // WM_WINDOWPOSCHANGING otherwise expands narrow client areas to the
+    // system tracking minimum. WM_WINDOWPOSCHANGED still notifies the player.
+    if(!SetWindowPos(game_hwnd,HWND_NOTOPMOST,work.left+(max_w-w)/2,work.top+(max_h-h)/2,
+                     w+frame_w,h+frame_h,SWP_FRAMECHANGED|SWP_NOSENDCHANGING|SWP_SHOWWINDOW|SWP_ASYNCWINDOWPOS|SWP_NOOWNERZORDER))return FALSE;
+    Sleep(500);
+    RECT client;
+    return GetClientRect(game_hwnd,&client)&&client.right==w&&client.bottom==h&&
+           !(GetWindowLongPtrW(game_hwnd,GWL_STYLE)&(WS_THICKFRAME|WS_MAXIMIZEBOX));
+}
 void WinMainCRTStartup(void){
     SetProcessDPIAware();EnumWindows(find_game,0);EnumDisplayMonitors(0,0,find_monitor,0);save("query",FALSE);
     if(game_count!=1)ExitProcess(2);
     WCHAR action[32];if(!GetEnvironmentVariableW(L"AIRMAIDX_DISPLAY_ACTION",action,32))ExitProcess(0);
     BOOL preview=!lstrcmpW(action,L"preview"),apply=!lstrcmpW(action,L"apply"),restore=!lstrcmpW(action,L"restore");
-    if(!preview&&!apply&&!restore)ExitProcess(3);
+    BOOL windowed=!lstrcmpW(action,L"window");
+    if(!preview&&!apply&&!restore&&!windowed)ExitProcess(3);
     if(restore){
         HANDLE file=CreateFileW(L"C:\\AirmaiDisplay-restore.bin",GENERIC_READ,FILE_SHARE_READ,0,OPEN_EXISTING,0,0);DWORD got=0;
         if(file==INVALID_HANDLE_VALUE)ExitProcess(7);
@@ -65,6 +108,10 @@ void WinMainCRTStartup(void){
     DWORD_PTR response=0;if(!SendMessageTimeoutW(game_hwnd,WM_NULL,0,0,SMTO_ABORTIFHUNG|SMTO_BLOCK,1000,&response))ExitProcess(4);
     WINDOWPLACEMENT before={0};before.length=sizeof(before);if(!GetWindowPlacement(game_hwnd,&before))ExitProcess(5);
     RECT old_rect;GetWindowRect(game_hwnd,&old_rect);LONG_PTR style=GetWindowLongPtrW(game_hwnd,GWL_STYLE),ex=GetWindowLongPtrW(game_hwnd,GWL_EXSTYLE);
+    if(windowed){
+        BOOL applied=fixed_window(monitors[index].rcWork,style,ex);
+        save("applied_fixed_window",applied);ExitProcess(applied?0:6);
+    }
     if(apply||preview){
         restore_point.magic=0x41445031;restore_point.version=1;restore_point.pid=game_pid;restore_point.hwnd=game_hwnd;
         restore_point.style=style;restore_point.exstyle=ex;restore_point.placement=before;restore_point.rect=old_rect;

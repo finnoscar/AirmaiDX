@@ -17,6 +17,10 @@ The preview requires an Apple silicon Mac, macOS 15 or later, and Rosetta 2 for 
 
 AirmaiDX does not provide game files, accounts, machine credentials, or game services. Bring an installation you are authorized to use. This is an independent project and is not affiliated with SEGA.
 
+## Window size on Mac
+
+Choose a preset or **Custom** under **Game Rendering Resolution**. Turn off **Fill Selected Display** to set **Window Scale**. At 0.75×, a 1000 × 1500 scene uses a 750 × 1125 pixel window. If the window would extend beyond the usable desktop, AirmaiDX scales it down to fit. You can move the window. To change its size, save a new scale and restart the game.
+
 ## Airmai Card for iPhone
 
 Airmai Card turns your iPhone into a card reader for AirmaiDX. [Join the Airmai Card beta on TestFlight](https://testflight.apple.com/join/9TUNCCcU).

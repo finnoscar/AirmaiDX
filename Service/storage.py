@@ -4,7 +4,7 @@ import codecs, configparser, ctypes, datetime, fcntl, hashlib, json, os, re, shu
 from contextlib import contextmanager
 from functools import wraps
 
-DEFAULT_SETTINGS=dict(displayUUID='',width=1080,height=1920,fillDisplay=True,metalHUD=True,
+DEFAULT_SETTINGS=dict(displayUUID='',width=1080,height=1920,fillDisplay=True,windowScale=1.0,metalHUD=True,
                       hdxEnabled=True,adxEnabled=True,mouseEnabled=True,phoneReaderEnabled=False,networkEnabled=True,transportCompatibility=True,networkInterface='')
 
 def serialized(action):

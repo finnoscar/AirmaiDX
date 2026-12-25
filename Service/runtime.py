@@ -8,7 +8,7 @@ from launch_guidance import LaunchRequirement, require_package, require_startup_
 from machine_config import require_keychip
 import startup_checks
 from runtime_download import require_installed
-from display_geometry import output_size, match_monitor
+from display_geometry import output_size, match_monitor, window_coordinates
 
 def own_command(*args):
     if getattr(sys,'frozen',False):return [sys.executable,*args]
@@ -833,7 +833,11 @@ def session_run(store,runtime,game_id):
             # Window backing size and internal scene rendering are independent.
             size=selected['CG_frame']
             w,h=output_size(selected,settings)
-            atomic_json(session/'display-target.json',dict(displayUUID=selected.get('display_uuid'),desktopPoints=size,outputPixels=dict(width=w,height=h),scenePixels=dict(width=settings['width'],height=settings['height']),wineRetina=True))
+            atomic_json(session/'display-target.json',dict(
+                displayUUID=selected.get('display_uuid'),desktopPoints=size,
+                fillDisplay=settings['fillDisplay'],windowScale=settings['windowScale'],
+                outputPixels=dict(width=w,height=h),scenePixels=dict(width=settings['width'],height=settings['height']),
+                wineRetina=True))
             env['AIRMAIDX_GAME_COMMAND']=f'Sinmai.exe --melonloader.disablestartscreen --melonloader.hideconsole -force-d3d11 -screen-fullscreen 0 -screen-width {w} -screen-height {h}'
             (drive/'AirmaiDisplay.cfg').write_text('AIRMAI_DISPLAY_V1\n'+str(settings['width'])+'\n'+str(settings['height'])+'\n')
             network=settings['networkEnabled']
@@ -899,7 +903,7 @@ def session_run(store,runtime,game_id):
                 f=(session/(label+'.log')).open('wb');files.append(f)
             game_process=subprocess.Popen(command,cwd=pkg,env=env,stdout=files[-2],stderr=files[-1],start_new_session=True)
             record.update(phase='starting',message='正在初始化游戏，请等待自检',game_pid=game_process.pid);atomic_json(state_path,record)
-            placed=False;next_placement=time.monotonic()+15
+            placed=False;next_placement=time.monotonic()+(15 if settings['fillDisplay'] else 1)
             title_verified=False
             while game_process.poll() is None:
                 stdout=session/'game-stdout.log'
@@ -930,7 +934,7 @@ def session_run(store,runtime,game_id):
                         latest=store.get(game_id)
                         latest.update(compatibilityState='localTitle',compatibilityNote='本机已进入标题；联网、手台与完整歌曲分别验收。')
                         store.update(latest)
-                if settings['fillDisplay'] and not placed and time.monotonic()>=next_placement and (pkg/'AirmaiBootTrace.log').exists():
+                if not placed and time.monotonic()>=next_placement and (pkg/'AirmaiBootTrace.log').exists():
                     next_placement=time.monotonic()+5
                     try:
                         helper_env=dict(env)
@@ -942,6 +946,10 @@ def session_run(store,runtime,game_id):
                             target=match_monitor(inventory,selected,qd['monitors'])
                             if target:
                                 helper_env.update(AIRMAIDX_DISPLAY_ACTION='apply',AIRMAIDX_DISPLAY_MONITOR=str(target['index']))
+                                if not settings['fillDisplay']:
+                                    cw,ch=window_coordinates(selected,target,(w,h))
+                                    helper_env.update(AIRMAIDX_DISPLAY_ACTION='window',
+                                                      AIRMAIDX_CLIENT_WIDTH=str(cw),AIRMAIDX_CLIENT_HEIGHT=str(ch))
                                 applied=subprocess.run(helper,cwd=pkg,env=helper_env,capture_output=True,timeout=5)
                                 placed=applied.returncode==0
                     except (subprocess.TimeoutExpired,OSError,ValueError):

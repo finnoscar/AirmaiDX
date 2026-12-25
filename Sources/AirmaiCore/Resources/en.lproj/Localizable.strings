@@ -548,3 +548,15 @@
 "包内启动检查已变化，请重试。" = "The startup checks changed. Please try again.";
 "运行组件校验失败，请重新安装 AirmaiDX。" = "The bundled runtime failed verification. Reinstall AirmaiDX.";
 "HDD 未连接或文件夹已移动，请接入磁盘后重试，或重新选择 HDD。" = "The drive is disconnected or the folder has moved. Reconnect the drive or select the HDD again.";
+"自定义分辨率" = "Custom";
+"渲染尺寸（像素）" = "Rendering Size (Pixels)";
+"宽度" = "Width";
+"高度" = "Height";
+"宽度和高度必须是 1 到 7680 的整数，总像素数不能超过 33,177,600。" = "Enter a whole number from 1 to 7680 for each dimension. The total cannot exceed 33,177,600 pixels.";
+"窗口缩放比例" = "Window Scale";
+"窗口缩放比例必须大于 0。" = "Window scale must be greater than 0.";
+"1 倍时按渲染分辨率显示。窗口过大时会自动等比缩小。游戏运行时可移动窗口，但不能调整大小。" = "At 1×, the game uses the rendering resolution. The window scales down to fit the screen if needed. You can move it during play, but you can’t resize it.";
+"预计输出尺寸" = "Estimated Output Size";
+"预计窗口内画面尺寸" = "Estimated Content Size";
+"等比缩小以适应屏幕" = "Scaled to Fit";
+"设置将在下次启动时应用。" = "Changes apply on the next launch.";

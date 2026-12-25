@@ -105,7 +105,8 @@ enum Page: String, CaseIterable, Identifiable {
                   let uuid = CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue() else { return nil }
             let identity = CFUUIDCreateString(nil, uuid) as String
             let mode = CGDisplayCopyDisplayMode(id)
-            return DisplayChoice(id: identity, name: screen.localizedName, width: mode?.pixelWidth ?? Int(screen.frame.width), height: mode?.pixelHeight ?? Int(screen.frame.height), scale: screen.backingScaleFactor, refresh: mode?.refreshRate ?? 0)
+            return DisplayChoice(id: identity, name: screen.localizedName, width: mode?.pixelWidth ?? Int(screen.frame.width), height: mode?.pixelHeight ?? Int(screen.frame.height), scale: screen.backingScaleFactor, refresh: mode?.refreshRate ?? 0,
+                                 frame: CGDisplayBounds(id).size, visible: screen.visibleFrame.size)
         }
     }
     func refresh() async {

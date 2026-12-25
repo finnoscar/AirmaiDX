@@ -123,6 +123,7 @@ def collect(store, game):
                     'Unity: ' + str(game.get('unityVersion') or 'unknown'),
                     'Render: ' + str(settings.get('width', '?')) + ' x ' + str(settings.get('height', '?')),
                     'Fill display: ' + str(settings.get('fillDisplay', False)),
+                    'Window scale: ' + str(settings.get('windowScale', 1)),
                     'Metal HUD: ' + str(settings.get('metalHUD', False)),
                     'HDX requested: ' + str(settings.get('hdxEnabled', False)),
                     'ADX requested: ' + str(settings.get('adxEnabled', True)),

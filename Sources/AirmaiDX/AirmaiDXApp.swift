@@ -645,6 +645,69 @@ struct DisplaySettingsView: View {
     @EnvironmentObject var model: AppModel
     @State private var settings = GameSettings()
     private let presets = [(720,1280),(1080,1920),(1440,2560),(2160,3840)]
+    @State private var preset = 1080
+    @State private var width = ""
+    @State private var height = ""
+    @State private var scale = ""
+    private var draft: GameSettings {
+        var value = settings
+        value.width = Int(width) ?? 0
+        value.height = Int(height) ?? 0
+        let factor = Double(scale.replacingOccurrences(of: ",", with: ".")) ?? 0
+        if !value.fillDisplay || (factor.isFinite && factor > 0) { value.windowScale = factor }
+        return value
+    }
+    private var validScale: Bool { draft.windowScale.isFinite && draft.windowScale > 0 }
+    private var valid: Bool { draft.validRenderSize && validScale }
+    private var selectedDisplay: DisplayChoice? {
+        model.displays.first { $0.id == settings.displayUUID }
+            ?? model.displays.first { $0.height > $0.width }
+            ?? model.displays.first
+    }
+    private var resolutionControls: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("游戏渲染分辨率", selection: $preset) {
+                ForEach(presets, id: \.0) { w,h in Text("\(w) × \(h)" + (w == 2160 ? " · 4K" : "")).tag(w) }
+                Text("自定义分辨率").tag(0)
+            }.onChange(of: preset) { _, choice in
+                if let size = presets.first(where: { $0.0 == choice }) {
+                    width = String(size.0)
+                    height = String(size.1)
+                }
+            }
+            if preset == 0 {
+                HStack {
+                    Text("渲染尺寸（像素）")
+                    TextField("宽度", text: $width).frame(width: 90)
+                    Text("×")
+                    TextField("高度", text: $height).frame(width: 90)
+                }.textFieldStyle(.roundedBorder)
+                if !draft.validRenderSize {
+                    Text("宽度和高度必须是 1 到 7680 的整数，总像素数不能超过 33,177,600。").foregroundStyle(.red)
+                }
+            }
+            if !settings.fillDisplay {
+                HStack {
+                    Text("窗口缩放比例")
+                    TextField("窗口缩放比例", text: $scale).textFieldStyle(.roundedBorder).frame(width: 90)
+                    Text("×")
+                }
+                if !validScale {
+                    Text("窗口缩放比例必须大于 0。").foregroundStyle(.red)
+                }
+                Text("1 倍时按渲染分辨率显示。窗口过大时会自动等比缩小。游戏运行时可移动窗口，但不能调整大小。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if valid, let size = selectedDisplay?.outputSize(for: draft) {
+                HStack {
+                    Text(LocalizedStringKey(settings.fillDisplay ? "预计输出尺寸" : "预计窗口内画面尺寸"))
+                    Text(verbatim: "\(size.width) × \(size.height) px").monospacedDigit()
+                    if size.reduced { Text("等比缩小以适应屏幕").foregroundStyle(.secondary) }
+                }
+            }
+            Text(LocalizedStringKey(settings.fillDisplay ? "降低场景渲染分辨率时，画面仍铺满目标屏幕。设置将在下次启动时应用。" : "设置将在下次启动时应用。")).font(.caption).foregroundStyle(.secondary)
+        }
+    }
     var body: some View {
         PageLayout(title: "显示与性能", subtitle: "") {
             if model.game != nil {
@@ -674,10 +737,7 @@ struct DisplaySettingsView: View {
                     Text("默认使用无边框铺满。显示器断开时回到可用屏幕，原设置会保留。").font(.caption).foregroundStyle(.secondary)
                 }
                 Panel(title: "渲染与性能", symbol: "speedometer") {
-                    Picker("游戏渲染分辨率", selection: Binding(get: { settings.width }, set: { value in settings.width = value; settings.height = presets.first { $0.0 == value }?.1 ?? settings.height })) {
-                        ForEach(presets, id: \.0) { w,h in Text("\(w) × \(h)" + (w == 2160 ? " · 4K" : "")).tag(w) }
-                    }
-                    Text("降低场景渲染分辨率时，画面仍铺满目标屏幕。设置将在下次启动时应用。").font(.caption).foregroundStyle(.secondary)
+                    resolutionControls
                     Divider()
                     Toggle("显示 Metal HUD", isOn: $settings.metalHUD)
                     Text("在游戏中显示帧率、GPU 时间和实际输出尺寸。").font(.caption).foregroundStyle(.secondary)
@@ -691,17 +751,23 @@ struct DisplaySettingsView: View {
                 }
                 HStack {
                     Spacer()
-                    Button("预览 20 秒") { model.previewDisplay(settings) }
+                    Button("预览 20 秒") { model.previewDisplay(draft) }
                         .airmaiActionStyle().controlSize(.large)
-                        .disabled(!model.running || model.busy || !settings.fillDisplay)
+                        .disabled(!model.running || model.busy || !settings.fillDisplay || !valid)
                         .help("临时预览显示器与渲染分辨率，20 秒后自动恢复，不改变已保存设置。")
-                    Button("保存显示设置") { model.perform { try await model.saveSettings(settings) } }
-                        .airmaiActionStyle(prominent: true).controlSize(.large).disabled(model.busy)
+                    Button("保存显示设置") { [draft] in model.perform { try await model.saveSettings(draft) } }
+                        .airmaiActionStyle(prominent: true).controlSize(.large).disabled(model.busy || !valid)
                 }
             } else {
                 Panel(title: "先导入游戏") { Text("每个游戏独立保存显示设置。") }
             }
-        }.task(id: model.game?.id) { settings = model.game?.settings ?? GameSettings() }
+        }.task(id: model.game?.id) {
+            settings = model.game?.settings ?? GameSettings()
+            width = String(settings.width)
+            height = String(settings.height)
+            scale = String(settings.windowScale)
+            preset = presets.first { $0.0 == settings.width && $0.1 == settings.height }?.0 ?? 0
+        }
     }
 }
 
