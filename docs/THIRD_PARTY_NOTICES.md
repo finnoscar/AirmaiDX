@@ -11,8 +11,8 @@ AirmaiDX does not contain a game, a Windows prefix, user data, or Apple’s Game
 
 ## Installed separately on the user’s Mac
 
-- **Wine and Wine Mono**: Used to run the selected Windows program. Setup downloads the [Sikarugir engines](https://github.com/Sikarugir-App/Engines/releases/tag/v1.0) directly. Wine 10.0_8 supplies the DXMT-compatible host, Mono, Gecko and Windows libraries. Setup replaces only the x64 `crypt32.dll` with the unmodified module from Wine 11.0_2 to pick up the [SSL certificate policy fix](https://github.com/wine-mirror/wine/commit/ec1cabca185dd050e1f27dac14b270947408bda8). [Wine](https://github.com/wine-mirror/wine/blob/wine-11.0/LICENSE) is licensed under LGPL-2.1-or-later. Each accompanying component keeps its upstream license.
-- **DXMT and runtime libraries**: Setup takes the required DXMT 0.81 files and host libraries from [Sikarugir Template 1.0.31](https://github.com/Sikarugir-App/Template/releases/tag/v1.0). It does not install D3DMetal or use a template’s Windows prefix.
+- **Wine and Wine Mono**: Used to run the selected Windows program. Setup downloads the Sikarugir Wine engine from its upstream release, including the engine’s accompanying Mono and Gecko files. The 64-bit `crypt32.dll` comes from Sikarugir Wine 11.0_2. Each component keeps its upstream license.
+- **DXMT and runtime libraries**: Setup takes the required DXMT files and host libraries from pinned [Sikarugir](https://github.com/Sikarugir-App) releases. It does not install D3DMetal or use a template’s Windows prefix.
 - **Microsoft Visual C++ 2012 Update 4 (x64)**: Setup downloads the installer directly from Microsoft and verifies its SHA-256 checksum before the Windows runtime uses it.
 
 The precise upstream download locations and SHA-256 checksums are in the [runtime lock file](../Resources/Runtime/runtime-downloads.json). These downloads are not mirrored in the repository or release assets.
