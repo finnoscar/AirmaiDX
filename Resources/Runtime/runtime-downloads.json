@@ -6,15 +6,16 @@
       "sha256": "2a6bcf2a3bf13cddf825599b6bc1e3659cbf71e1282c6d77141a92f6ac8d4c68",
       "bytes": 166321980
     },
-    "template-dxmt.tar.xz": {
-      "url": "https://github.com/Sikarugir-App/Template/releases/download/v1.0/Template-1.0.11.tar.xz",
-      "sha256": "9fa15479e7ff6abd99c1d07be285fb95f41fc6991586502427152b1f7d6ccb8a",
-      "bytes": 84533420
+    "certificate-policy.tar.xz": {
+      "url": "https://github.com/Sikarugir-App/Engines/releases/download/v1.0/WS12WineSikarugir11.0_2.tar.xz",
+      "sha256": "647492514ed09f5e925f4a1c735ea2349586a3302ccf22ccda6ee86ff9f7d486",
+      "bytes": 167321064,
+      "crypt32_sha256": "e1a081fac866822b093bea439a17e89dbf1da1effd70b11f5504f65a1987def5"
     },
-    "template-libs.tar.xz": {
-      "url": "https://github.com/Sikarugir-App/Template/releases/download/v1.0/Template-1.0.27.tar.xz",
-      "sha256": "dd0778f7b553d63df9b0f4e2cda3f3c6c005aabb75588c84d604afe80cdedbb9",
-      "bytes": 96161660
+    "template.tar.xz": {
+      "url": "https://github.com/Sikarugir-App/Template/releases/download/v1.0/Template-1.0.31.tar.xz",
+      "sha256": "39f8d3ee1bfbb6f106cddef7a6106159b49d4ac5427e7f138f1284e7091a81f5",
+      "bytes": 103184164
     },
     "vcredist2012_x64.exe": {
       "url": "https://download.microsoft.com/download/1/6/B/16B06F60-3B20-4FF2-B699-5E9B7962F9AE/VSU_4/vcredist_x64.exe",

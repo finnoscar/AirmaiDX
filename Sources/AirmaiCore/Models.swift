@@ -43,6 +43,7 @@ public struct GameSettings: Codable, Hashable {
     public var width: Int = 1080
     public var height: Int = 1920
     public var fillDisplay: Bool = true
+    public var windowScale: Double = 1
     public var metalHUD: Bool = true
     public var hdxEnabled: Bool = true
     public var adxEnabled: Bool = true
@@ -51,9 +52,12 @@ public struct GameSettings: Codable, Hashable {
     public var networkEnabled: Bool = true
     public var transportCompatibility: Bool = true
     public var networkInterface: String = ""
+    public var validRenderSize: Bool {
+        (1...7680).contains(width) && (1...7680).contains(height) && width * height <= 4320 * 7680
+    }
     public init() {}
     enum CodingKeys: String, CodingKey {
-        case displayUUID, width, height, fillDisplay, metalHUD, hdxEnabled, adxEnabled
+        case displayUUID, width, height, fillDisplay, windowScale, metalHUD, hdxEnabled, adxEnabled
         case phoneReaderEnabled, mouseEnabled, networkEnabled, transportCompatibility, networkInterface
     }
     public init(from decoder: Decoder) throws {
@@ -62,6 +66,7 @@ public struct GameSettings: Codable, Hashable {
         width = try values.decodeIfPresent(Int.self, forKey: .width) ?? 1080
         height = try values.decodeIfPresent(Int.self, forKey: .height) ?? 1920
         fillDisplay = try values.decodeIfPresent(Bool.self, forKey: .fillDisplay) ?? true
+        windowScale = try values.decodeIfPresent(Double.self, forKey: .windowScale) ?? 1
         metalHUD = try values.decodeIfPresent(Bool.self, forKey: .metalHUD) ?? true
         hdxEnabled = try values.decodeIfPresent(Bool.self, forKey: .hdxEnabled) ?? true
         adxEnabled = try values.decodeIfPresent(Bool.self, forKey: .adxEnabled) ?? true
@@ -80,10 +85,26 @@ public struct DisplayChoice: Identifiable, Hashable {
     public var height: Int
     public var scale: Double
     public var refresh: Double
+    private let availableWidth: Double
+    private let availableHeight: Double
     public var label: String { "\(name) · \(width) × \(height)" }
-    public init(id: String, name: String, width: Int, height: Int, scale: Double, refresh: Double) {
+    public init(id: String, name: String, width: Int, height: Int, scale: Double, refresh: Double,
+                frame: CGSize? = nil, visible: CGSize? = nil) {
         self.id = id; self.name = name; self.width = width; self.height = height
         self.scale = scale; self.refresh = refresh
+        // Match display_geometry.output_size, reserving the title and borders in points.
+        let frame = frame ?? CGSize(width: Double(width) / scale, height: Double(height) / scale)
+        let visible = visible ?? frame
+        availableWidth = max(1, floor((visible.width - 8) * Double(width) / frame.width))
+        availableHeight = max(1, floor((visible.height - 32) * Double(height) / frame.height))
+    }
+    public func outputSize(for settings: GameSettings) -> (width: Int, height: Int, reduced: Bool)? {
+        if settings.fillDisplay { return (width, height, false) }
+        guard settings.validRenderSize, settings.windowScale.isFinite, settings.windowScale > 0 else { return nil }
+        let w = Double(settings.width), h = Double(settings.height)
+        let factor = min(settings.windowScale, availableWidth / w, availableHeight / h)
+        return (max(1, Int((w * factor).rounded(.toNearestOrEven))),
+                max(1, Int((h * factor).rounded(.toNearestOrEven))), factor < settings.windowScale)
     }
 }
 

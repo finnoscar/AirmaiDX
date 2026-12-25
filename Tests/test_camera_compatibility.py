@@ -4,6 +4,7 @@ from unittest.mock import patch
 import json
 import sys
 import tempfile
+import tomllib
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'Service'))
@@ -13,6 +14,67 @@ from storage import Store
 
 
 class CameraCompatibilityTests(unittest.TestCase):
+    def testOnlyLocalSingleSessionCredentialsAreAccepted(self):
+        session='49152:'+'af'*16
+        self.assertEqual(camera.checked_session(session),session)
+        self.assertIsNone(camera.checked_session(None))
+        for value in ('','127.0.0.1:'+session,'65536:'+32*'0','0000:'+32*'0',
+                      session[:-1],session+'\n',session.upper(),True,{}):
+            with self.assertRaises(ValueError):camera.checked_session(value)
+
+    def testPhotoAndScannerRequireTwoDifferentLocalPorts(self):
+        a='65535:'+'ab'*16
+        b='49153:'+'cd'*16
+        self.assertEqual(camera.checked_session(a+','+b),a+','+b)
+        for invalid in (a+','+a,a+','+b.replace('49153','65535'),a+',',','+b,
+                        a+','+b+','+a,a+',127.0.0.1:'+b,a+','+b[:-1],a+',1023:'+'ab'*16):
+            with self.assertRaises(ValueError):camera.checked_session(invalid)
+
+    def testNativeSourceRestoresChecksAndKeepsOtherMappings(self):
+        text=('[GameSystem.CustomCameraId]\r\nPhotoCamera = 2\r\n'
+              '[Tweaks.TimeSaving.CheckSkip]\r\nSkipStartupCameraCheck = true\r\n'
+              'SkipPowerOnNetworkCheck = true\r\n')
+        result=camera.native_camera_config(text)
+        expected=tomllib.loads(text)
+        expected['GameSystem']['CustomCameraId']['Disabled']=True
+        expected['Tweaks']['TimeSaving']['CheckSkip']['SkipStartupCameraCheck']=False
+        self.assertEqual(tomllib.loads(result),expected)
+        self.assertEqual(camera.native_camera_config(result),result)
+        other='#[GameSystem.CustomCameraId]\n#Disabled = false\n'
+        self.assertEqual(camera.native_camera_config(other),other)
+
+    def testReformattedSettingsRestoreOnlyTemporaryCameraFieldsAfterRestart(self):
+        before=('[GameSystem.CustomCameraId]\r\nPhotoCamera = 2\r\n'
+                '[Tweaks.TimeSaving.CheckSkip]\r\nSkipStartupCameraCheck = true\r\n')
+        live=('[GameSystem.CustomCameraId]\r\nDisabled = true\r\nPhotoCamera = 4\r\n'
+              '[Tweaks.TimeSaving.CheckSkip]\r\nSkipStartupCameraCheck = false # mod\r\n'
+              '[GameSystem.ScreenPositionAdjust]\r\nOffset = 12\r\n')
+        expected=live.replace('Disabled = true\r\n','').replace('false # mod','true # mod')
+        with tempfile.TemporaryDirectory() as folder:
+            base=Path(folder)
+            store=Store(base/'store')
+            game=dict(id='a'*32,packagePath=str(base))
+            session=store.game_root(game)/'Sessions/test'
+            session.mkdir(parents=True)
+            config=base/'AquaMai.toml'
+            config.write_bytes(before.encode('utf-8-sig'))
+            store.apply_launch_configs(game,session,[(config.name,camera.native_camera_config(before).encode('utf-8-sig'))],
+                                       camera_enabled=True)
+            config.write_bytes(live.encode('utf-8-sig'))
+            Store(store.root).restore_launch_configs(game)
+            self.assertEqual(config.read_bytes(),expected.encode('utf-8-sig'))
+            self.assertFalse((store.game_root(game)/'launch-configs.json').exists())
+
+    def testRecoveryHonorsEditsAndMalformedOrAmbiguousCameraSettings(self):
+        before=b'[GameSystem.CustomCameraId]\nDisabled=false\n'
+        for live in (b'broken',b'# user removed camera settings\n',before+b'Disabled=true\n',
+                     b'[GameSystem.CustomCameraId]\nDisabled = false # user\n',
+                     b'[GameSystem.CustomCameraId]\nDisabled = 1\n'):
+            self.assertEqual(camera.restore_camera_fields(before,live),live)
+        text=b'[GameSystem.CustomCameraId]\nDisabled = true # comment\n'
+        self.assertEqual(camera.restore_camera_fields(before,text),text.replace(b'true',b'false'))
+        self.assertEqual(camera.restore_camera_fields(text,text),text)
+
     def testOnlyTheCameraToggleIsChangedAndExactOriginalIsRestored(self):
         text=('# camera settings\r\ncommon:\r\n  dummyLogin:\r\n    enable: false # normal login\r\n'
               '  customCameraId:\r\n    enable: true # physical mapping\r\n    chimeCameraId: 0\r\n'

@@ -2,6 +2,7 @@
 from pathlib import Path
 import argparse, json, re, sys
 from storage import Store
+from display_geometry import validate_display_settings
 from contextlib import nullcontext
 from launch_guidance import LaunchRequirement
 from machine_config import save_keychip
@@ -83,7 +84,7 @@ def main():
         elif op=='diagnostics':
             from diagnostics import collect
             result=collect(store,store.get(request['id']))
-        elif op=='start':result=runtime.start(store,args.runtime,request['id'],emit,ui_language=request.get('language','en'))
+        elif op=='start':result=runtime.start(store,args.runtime,request['id'],emit,ui_language=request.get('language','en'),camera_session=request.get('cameraSession'))
         elif op=='stop':result=runtime.stop(store,request['id'])
         elif op=='delete':result=runtime.delete_game(store,args.runtime,request['id'])
         elif op in ('allowStartupCheck','allowStartupChecks'):
@@ -100,10 +101,8 @@ def main():
             game.update(allowedStartupChecks=sorted(allowed),startupChecks=checks);store.update(game);result=game
         elif op in ('settings','previewDisplay'):
             game=store.get(request['id']);settings=request['settings']
-            if set(settings)!=set(game['settings']):raise ValueError('设置格式不完整。')
-            w,h=settings['width'],settings['height']
-            if type(w) is not int or type(h) is not int or not 360<=w<=4320 or not 640<=h<=7680 or abs(w/h-9/16)>.001:
-                raise ValueError('请选择 9:16 的竖屏渲染分辨率。')
+            if not isinstance(settings,dict) or set(settings)!=set(game['settings']):raise ValueError('设置格式不完整。')
+            validate_display_settings(settings)
             if not isinstance(settings['displayUUID'],str) or len(settings['displayUUID'])>128:
                 raise ValueError('请选择有效的显示器。')
             if not isinstance(settings['networkInterface'],str) or (settings['networkInterface'] and not re.fullmatch(r'en\d+',settings['networkInterface'])):

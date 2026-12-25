@@ -43,17 +43,22 @@ public sealed class AirmaiMouseInput : MelonMod {
             enabled=true;Log("Enabled live-projected mouse geometry v0.1.1; waiting for outer-button provider.");
         } catch(Exception error) { Log("Mouse input unavailable: "+error.GetType().Name); }
     }
-    // AirmaiDisplayBridge presents a portrait texture with proportional black
+    // AirmaiDisplayBridge presents the scene texture with proportional black
     // bars. Convert the pointer back into that exact texture's pixel space.
     public static bool MapPoint(float x,float y,float outputW,float outputH,float renderW,float renderH,out Vector2 result) {
         result=Vector2.zero;
-        if(outputW<=0 || outputH<=0 || renderW<=0 || renderH<=0 || float.IsNaN(x) || float.IsNaN(y)) return false;
+        if(!(outputW>0 && outputH>0 && renderW>0 && renderH>0 &&
+             x>=0 && x<outputW && y>=0 && y<outputH)) return false;
         float scale=Math.Min(outputW/renderW,outputH/renderH);
         float left=(outputW-renderW*scale)/2, bottom=(outputH-renderH*scale)/2;
         if(x<left || x>=outputW-left || y<bottom || y>=outputH-bottom) return false;
         result=new Vector2((x-left)/scale,(y-bottom)/scale);return true;
     }
-    static Rect Toolbar { get { return new Rect(12,Screen.height-44,216,32); } }
+    static float ToolbarScale { get { return Math.Min(1f,Math.Min(Screen.width/240f,Screen.height/180f)); } }
+    static Rect Toolbar { get {
+        float scale=ToolbarScale;
+        return new Rect(12*scale,Screen.height-44*scale,216*scale,32*scale);
+    } }
     // Project the original sensor vertices through the CURRENT camera. The
     // game's IsInside uses vertices cached in Awake; AquaMai also rewrites
     // those vertices into panel-local coordinates. Neither cache is a stable
@@ -207,11 +212,13 @@ public sealed class AirmaiMouseInput : MelonMod {
         }
         string start=localizedToolbar&&language=="ja"?"スタート":localizedToolbar&&language=="zh-Hans"?"开始 / 选择":"Start / Select";
         string service=localizedToolbar&&language=="ja"?"サービス":localizedToolbar&&language=="zh-Hans"?"服务投币":"Service credit";
+        float scale=ToolbarScale;
+        toolbarStyle.fontSize=Math.Max(1,(int)Math.Round(14*scale));
         Color previous=GUI.contentColor;
         try {
             GUI.contentColor=Color.white;
-            if(GUI.Button(new Rect(r.x,r.y,104,r.height),start,toolbarStyle)) startUntil=Time.frameCount+3;
-            if(GUI.Button(new Rect(r.x+112,r.y,104,r.height),service,toolbarStyle)) serviceUntil=Time.frameCount+3;
+            if(GUI.Button(new Rect(r.x,r.y,104*scale,r.height),start,toolbarStyle)) startUntil=Time.frameCount+3;
+            if(GUI.Button(new Rect(r.x+112*scale,r.y,104*scale,r.height),service,toolbarStyle)) serviceUntil=Time.frameCount+3;
         } finally {GUI.contentColor=previous;}
     }
     public override void OnApplicationQuit() { enabled=false;Release();nextStatus=0;WriteStatus(); }

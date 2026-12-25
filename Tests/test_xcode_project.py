@@ -34,6 +34,7 @@ class XcodeProjectTests(unittest.TestCase):
             for code in ['zh-Hans', 'en', 'ja']:
                 folder = resources/(code+'.lproj');folder.mkdir(parents=True)
                 (folder/'Localizable.strings').write_text('"Key" = "Value";\n')
+                (folder/'InfoPlist.strings').write_text('"NSCameraUsageDescription" = "Camera";\n')
             for name in ['AquaMaiMetadata.json', 'AquaMaiTranslations.json', 'AquaMai-Documentation-LICENSE.txt', 'AquaMai-Documentation-NOTICE.txt']:
                 (resources/name).write_text('{}')
             with patch.object(project,'ROOT',root),patch.object(project,'sync_project',return_value=[(root/'original.swift','Example.swift')]),contextlib.redirect_stdout(io.StringIO()):
@@ -48,11 +49,15 @@ class XcodeProjectTests(unittest.TestCase):
             self.assertNotIn('XCSwiftPackageProductDependency',types)
             self.assertNotIn('PBXFileSystemSynchronizedRootGroup',types)
             localization = [o for o in objects.values() if o['isa']=='PBXVariantGroup']
-            self.assertEqual(len(localization), 1)
+            self.assertEqual({o['name'] for o in localization}, {'Localizable.strings','InfoPlist.strings'})
             self.assertEqual({objects[ref]['name'] for ref in localization[0]['children']}, {'zh-Hans', 'en', 'ja'})
             phases = [o for o in objects.values() if o['isa']=='PBXResourcesBuildPhase']
             self.assertEqual(len(phases), 3)  # macOS app/tests plus iOS assets
-            self.assertEqual(sorted(len(o['files']) for o in phases), [1, 5, 6])
+            self.assertEqual(sorted(len(o['files']) for o in phases), [1, 6, 7])
+            embed, = [o for o in objects.values() if o['isa']=='PBXShellScriptBuildPhase'
+                      and o['name']=='Embed runtime, service and preview assets']
+            for output in ['ServiceSource.sha256','Runtime/manifest.json','Service/AirmaiDXService']:
+                self.assertIn('$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/'+output,embed['outputPaths'])
             icons=[o for o in objects.values() if o.get('lastKnownFileType')=='folder.iconcomposer.icon']
             self.assertEqual([o['path'] for o in icons], ['Resources/AppIcon.icon'])
             targets={o['name']:o for o in objects.values() if o['isa']=='PBXNativeTarget'}
@@ -60,6 +65,10 @@ class XcodeProjectTests(unittest.TestCase):
                                            'AirmaiCore','AirmaiEditorPreview','AirmaiTouchKit','AirmaiMobileCore'})
             configs=[o['buildSettings'] for o in objects.values() if o['isa']=='XCBuildConfiguration']
             self.assertEqual(sum(c.get('MACH_O_TYPE')=='staticlib' for c in configs),8)
+            desktop=[c for c in configs if c.get('PRODUCT_BUNDLE_IDENTIFIER')=='com.airmai.AirmaiDX']
+            self.assertEqual(len(desktop),2)
+            self.assertTrue(all(c.get('INFOPLIST_KEY_NSCameraUsageDescription') for c in desktop))
+            self.assertFalse(any('INFOPLIST_KEY_NSMicrophoneUsageDescription' in c for c in desktop))
             for o in objects.values():
                 if o['isa']=='PBXBuildFile':self.assertIn(o['fileRef'],objects)
                 if o['isa']=='PBXFileReference':

@@ -16,6 +16,12 @@ static void failure(const char *step,DWORD code) {
 void WinMainCRTStartup(void) {
     static WCHAR work[32768],flag[8];
     if(!GetEnvironmentVariableW(L"AIRMAIDX_WORKDIR",work,32768)||!SetCurrentDirectoryW(work)){failure("workdir",GetLastError());ExitProcess(2);}
+    // Only the game consumes the one-use camera credential. Keep it out of
+    // the daemon's environment, command line, and diagnostic output.
+    // Two authenticated loopback endpoints plus the separator and terminator.
+    WCHAR camera[78];DWORD cameraLength=GetEnvironmentVariableW(L"AIRMAIDX_CAMERA_SESSION",camera,78);
+    if(cameraLength>=78){failure("camera-env",ERROR_INVALID_PARAMETER);ExitProcess(2);}
+    if(cameraLength && !SetEnvironmentVariableW(L"AIRMAIDX_CAMERA_SESSION",NULL)){failure("camera-env",GetLastError());ExitProcess(2);}
     const WCHAR *normal=L"inject.exe -d -k mai2hook.dll amdaemon.exe -f -c config_common.json config_server.json config_client.json";
     const WCHAR *compat=L"inject.exe -d -k C:\\AirmaiTransport.dll -k C:\\AirmaiEOF.dll -k mai2hook.dll amdaemon.exe -f -c config_common.json config_server.json config_client.json";
     const WCHAR *source=GetEnvironmentVariableW(L"AIRMAIDX_TRANSPORT_FIX",flag,8)?compat:normal;
@@ -29,8 +35,10 @@ void WinMainCRTStartup(void) {
         if(code){failure("inject-exit",code);ExitProcess(3);}
     }
     if(!GetEnvironmentVariableW(L"AIRMAIDX_GAME_COMMAND",command,4096)){failure("game-command",GetLastError());ExitProcess(4);}
+    if(cameraLength && !SetEnvironmentVariableW(L"AIRMAIDX_CAMERA_SESSION",camera)){failure("camera-env",GetLastError());ExitProcess(4);}
     si.wShowWindow=SW_SHOWNORMAL;
     if(!CreateProcessW(L"Sinmai.exe",command,0,0,TRUE,0,0,0,&si,&game)){failure("game",GetLastError());ExitProcess(5);}
+    if(cameraLength)SetEnvironmentVariableW(L"AIRMAIDX_CAMERA_SESSION",NULL);
     report("{\"game\":\"created\"}\n");
     WaitForSingleObject(game.hProcess,INFINITE);
     DWORD status=0;GetExitCodeProcess(game.hProcess,&status);

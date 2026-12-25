@@ -11,8 +11,8 @@ import pefile
 FILE_LIMIT = 32 * 1024 * 1024
 EXPANDED_LIMIT = 64 * 1024 * 1024
 MOD_LIMIT = 64
-OWNED = {'AirmaiBootTrace', 'AirmaiDisplayTrace', 'AirmaiDisplayBridge',
-         'AirmaiHdxNativeTouch', 'AirmaiHdxNativeLed', 'AirmaiControllerInput', 'AirmaiMouseInput'}
+OWNED = {'AirmaiBootTrace', 'AirmaiDisplayTrace', 'AirmaiDisplayBridge', 'AirmaiHttpBridge',
+         'AirmaiHdxNativeTouch', 'AirmaiHdxNativeLed', 'AirmaiControllerInput', 'AirmaiMouseInput', 'AirmaiCameraBridge'}
 
 
 class Metadata:

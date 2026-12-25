@@ -69,6 +69,16 @@ class DiagnosticsTests(unittest.TestCase):
         self.assertTrue(log['text'].endswith('new-tail'))
         self.assertNotIn('OUTSIDE SECRET', json.dumps(report))
 
+    def testCameraCredentialIsNeverShared(self):
+        session = '49152:' + 'ab' * 16
+        scanner = '49153:' + 'cd' * 16
+        dual = session + ',' + scanner
+        for line in ['AIRMAIDX_CAMERA_SESSION=' + session, 'AIRMAIDX_CAMERA_SESSION=' + dual,
+                     json.dumps(dict(cameraSession=dual)), ',' + scanner]:
+            result = redact(line, self.store, self.game)
+            self.assertNotIn(session, result)
+            self.assertNotIn(scanner, result)
+
     def testCommonMachineCardAuthFieldsAndPrivatePathsAreMasked(self):
         samples = [str(Path.home()) + '/Documents/private', self.game['packagePath'], self.game['sourcePath'],
                    'A000-00000000000', '12345678901234567890',

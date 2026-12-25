@@ -23,10 +23,12 @@ def redact(text, store, game):
     text = re.sub(r'(?m)^\s*[0-9a-fA-F]{8}:\s+(?:[0-9a-fA-F]{2}\s+){4,}[^\r\n]*',
                   '[HEX DUMP REDACTED]', text)
     text = re.sub(r'(?im)^(\s*(?:Authorization|Cookie|Set-Cookie)\s*:\s*).*$', r'\1[REDACTED]', text)
+    # Either camera credential may follow a comma or a truncated log line.
+    text = re.sub(r'(?i)\b[1-9][0-9]{3,4}:[0-9a-f]{32}\b', '[REDACTED]', text)
     names = (r'keychip(?:[ _-]*id)?|key_chip|chipid|serial(?:number)?|aime(?:id)?|'
              r'access[ _-]*code|card(?:[ _-]*(?:id|no|number|uid))?|uid(?:_hex)?|'
              r'felica(?:id|idm)?|idm|auth(?:key|token)?|token|password|passwd|secret|'
-             r'authorization|cookie|set-cookie|session[ _-]*id')
+             r'authorization|cookie|set-cookie|session[ _-]*id|AIRMAIDX_CAMERA_SESSION|cameraSession')
     text = re.sub(r'(?i)([\"\']?\b(?:' + names + r')\b[\"\']?\s*[:=]\s*)'
                   r'(\"[^\"\r\n]*\"|\'[^\'\r\n]*\'|[^\s,;&}\]\r\n]+)',
                   r'\1[REDACTED]', text)
@@ -123,6 +125,7 @@ def collect(store, game):
                     'Unity: ' + str(game.get('unityVersion') or 'unknown'),
                     'Render: ' + str(settings.get('width', '?')) + ' x ' + str(settings.get('height', '?')),
                     'Fill display: ' + str(settings.get('fillDisplay', False)),
+                    'Window scale: ' + str(settings.get('windowScale', 1)),
                     'Metal HUD: ' + str(settings.get('metalHUD', False)),
                     'HDX requested: ' + str(settings.get('hdxEnabled', False)),
                     'ADX requested: ' + str(settings.get('adxEnabled', True)),

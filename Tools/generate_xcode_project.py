@@ -71,16 +71,18 @@ def generate():
     service_group, _ = files('Service', {'.py'})
     native_group, _ = files('Native', {'.c', '.cs', '.swift'})
     tools_group, _ = files('Tools', {'.py'})
-    localized_children = []
     resource_refs = []
-    for language in ['zh-Hans', 'en', 'ja']:
-        path = f'Sources/AirmaiCore/Resources/{language}.lproj/Localizable.strings'
-        if (ROOT / path).is_file():
-            localized_children.append(obj('localized:' + language, 'PBXFileReference', name=language,
-                lastKnownFileType='text.plist.strings', path=path, sourceTree='SOURCE_ROOT'))
-    if localized_children:
-        resource_refs.append(obj('localizable-strings', 'PBXVariantGroup', name='Localizable.strings',
-            children=localized_children, sourceTree='<group>'))
+    for filename, key in [('Localizable.strings', 'localizable-strings'), ('InfoPlist.strings', 'info-strings')]:
+        localized_children = []
+        for language in ['zh-Hans', 'en', 'ja']:
+            path = f'Sources/AirmaiCore/Resources/{language}.lproj/{filename}'
+            if (ROOT / path).is_file():
+                ref = 'localized:' if filename == 'Localizable.strings' else 'info:'
+                localized_children.append(obj(ref + language, 'PBXFileReference', name=language,
+                    lastKnownFileType='text.plist.strings', path=path, sourceTree='SOURCE_ROOT'))
+        if localized_children:
+            resource_refs.append(obj(key, 'PBXVariantGroup', name=filename,
+                children=localized_children, sourceTree='<group>'))
     for name in ['AquaMaiMetadata.json', 'AquaMaiTranslations.json', 'AquaMai-Documentation-LICENSE.txt', 'AquaMai-Documentation-NOTICE.txt']:
         path = 'Sources/AirmaiCore/Resources/' + name
         if (ROOT / path).is_file():
@@ -136,7 +138,10 @@ def generate():
         obj('app-frameworks', 'PBXFrameworksBuildPhase', buildActionMask=2147483647, files=app_links, runOnlyForDeploymentPostprocessing=0),
         resources_phase('app'),
         obj('app-resources', 'PBXShellScriptBuildPhase', name='Embed runtime, service and preview assets',
-            buildActionMask=2147483647, files=[], inputPaths=[], outputPaths=[],
+            buildActionMask=2147483647, files=[], inputPaths=[],
+            # Include the embedded service and runtime in incremental signing dependencies.
+            outputPaths=['$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/' + path
+                         for path in ('ServiceSource.sha256', 'Runtime/manifest.json', 'Service/AirmaiDXService')],
             alwaysOutOfDate=1, runOnlyForDeploymentPostprocessing=0, shellPath='/bin/sh',
             shellScript='set -eu\n/usr/bin/python3 "$SRCROOT/Tools/prepare_xcode_resources.py"\n')
     ]
@@ -175,6 +180,7 @@ def generate():
         'AIRMAIDX_RUNTIME_RESOURCES': '$(SRCROOT)/build/AirmaiDX.app/Contents/Resources',
         'LD_RUNPATH_SEARCH_PATHS': ['$(inherited)', '@executable_path/../Frameworks'],
         'COMBINE_HIDPI_IMAGES': 'YES', 'SWIFT_EMIT_LOC_STRINGS': 'YES',
+        'INFOPLIST_KEY_NSCameraUsageDescription': 'AirmaiDX 使用摄像头预览画面，供游戏拍照和扫描二维码。不会使用麦克风。',
         'INFOPLIST_KEY_NSLocalNetworkUsageDescription': '连接同一网络中的 iPhone 读卡伴侣。',
         'INFOPLIST_KEY_NSBonjourServices': ['_airmai-card._tcp.'],
         'INFOPLIST_KEY_CFBundleLocalizations': ['zh-Hans', 'en', 'ja'],

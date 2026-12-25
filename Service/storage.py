@@ -4,7 +4,7 @@ import codecs, configparser, ctypes, datetime, fcntl, hashlib, json, os, re, shu
 from contextlib import contextmanager
 from functools import wraps
 
-DEFAULT_SETTINGS=dict(displayUUID='',width=1080,height=1920,fillDisplay=True,metalHUD=True,
+DEFAULT_SETTINGS=dict(displayUUID='',width=1080,height=1920,fillDisplay=True,windowScale=1.0,metalHUD=True,
                       hdxEnabled=True,adxEnabled=True,mouseEnabled=True,phoneReaderEnabled=False,networkEnabled=True,transportCompatibility=True,networkInterface='')
 
 def serialized(action):
@@ -281,7 +281,7 @@ class Store:
                 try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
                 except BlockingIOError:raise ValueError('游戏仍在运行或退出清理，请稍后再保存或恢复配置。')
 
-    def apply_launch_configs(self,game,session,updates):
+    def apply_launch_configs(self,game,session,updates,*,camera_enabled=False):
         """Journal temporary launch settings separately from user edits."""
         root=self.game_root(game);journal=root/'launch-configs.json'
         if journal.exists():raise RuntimeError('上次运行的连接设置还未恢复，请先修复运行环境。')
@@ -292,6 +292,8 @@ class Store:
             copy=originals/name;copy.parent.mkdir(parents=True,exist_ok=True)
             copy.write_bytes(before);os.chmod(copy,0o600)
             records.append(dict(name=name,original=str(copy.relative_to(root)),before=hashlib.sha256(before).hexdigest(),applied=hashlib.sha256(data).hexdigest()))
+            if camera_enabled and name=='AquaMai.toml':
+                records[-1]['temporaryCamera']=True
         atomic_json(journal,dict(session=str(session.relative_to(root)),files=records))
         try:
             for name,data in updates:self._atomic_file(self.checked_file(game,name,launch=True),data)
@@ -312,7 +314,17 @@ class Store:
             current=digest(path)
             if current==entry['applied']:
                 self._atomic_file(path,before);restored.append(entry['name'])
-            elif current!=entry['before']:external.append(entry['name'])
+            elif current!=entry['before']:
+                external.append(entry['name'])
+                if entry['name']=='AquaMai.toml' and entry.get('temporaryCamera') is True:
+                    # The game serializes this file at startup. Preserve external
+                    # edits while rolling back only our unchanged camera flags.
+                    from camera_compatibility import restore_camera_fields
+                    live=path.read_bytes()
+                    merged=restore_camera_fields(before,live)
+                    if merged!=live and digest(path)==current:
+                        self._atomic_file(path,merged)
+                        restored.append(entry['name'])
         destination=root/record['session']
         if not destination.resolve().is_relative_to(root/'Sessions'):raise ValueError('运行记录路径异常。')
         atomic_json(destination/'configuration-restored.json',dict(restored=restored,externalChangesPreserved=external,time=now()))

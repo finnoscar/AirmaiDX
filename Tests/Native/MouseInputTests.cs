@@ -26,6 +26,11 @@ class MouseInputTests {
   Assert(AirmaiMouseInput.MapPoint(540,960,1080,1920,1080,1920,out p)&&p.x==540&&p.y==960,"portrait mapping");
   Assert(!AirmaiMouseInput.MapPoint(-1,0,1080,1920,1080,1920,out p),"outside window");
   Assert(!AirmaiMouseInput.MapPoint(0,0,0,0,1080,1920,out p),"invalid dimensions");
+  Assert(AirmaiMouseInput.MapPoint(750,500,1500,1000,1200,800,out p)&&p.x==600&&p.y==400,"landscape window at 1.25x");
+  Assert(AirmaiMouseInput.MapPoint(375.5f,291.5f,751,583,1001,777,out p)&&Math.Abs(p.x-500.5f)<.001f&&Math.Abs(p.y-388.5f)<.001f,"odd fractional output");
+  Assert(!AirmaiMouseInput.MapPoint(375.5f,0,751,583,1001,777,out p),"fractional horizontal bar");
+  Assert(AirmaiMouseInput.MapPoint(400,100,800,1000,1080,1080,out p)&&p.y==0,"square scene edge");
+  Assert(!AirmaiMouseInput.MapPoint(400,99,800,1000,1080,1080,out p),"horizontal bars do not trigger square scene");
   File.WriteAllLines(@"C:\AirmaiMouse.cfg",new[]{"AIRMAI_MOUSE_V1","en"});
   var sensor=new MeshButton{GetTouchPanelArea=(Manager.InputManager.TouchPanelArea)3,targetGraphic=new CustomGraphic()};
   sensor.targetGraphic.vertex.AddRange(new[]{new Vector2(530,950),new Vector2(550,950),new Vector2(550,970),new Vector2(530,970)});
@@ -55,6 +60,10 @@ class MouseInputTests {
   var toolbar=AirmaiMouseInput.ReadAux<JvsSwitchHook.AuxiliaryState>();
   Assert(toolbar.select1P&&toolbar.service&&GUI.calls==2,"visible mouse toolbar delivers start and credit");
 
+  Screen.width=108;Screen.height=192;
+  var narrow=(Rect)typeof(AirmaiMouseInput).GetProperty("Toolbar",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null,null);
+  Assert(narrow.x>=0&&narrow.x+narrow.width<=108&&narrow.y>=0&&narrow.y+narrow.height<=192,"both buttons fit the narrow client area");
+
   // Real sensor geometry, not an IsInside stub returning a preselected area.
   // B4/B5 drive the game's beginner/advanced preset switch.
   var preset=new MeshButton{GetTouchPanelArea=(Manager.InputManager.TouchPanelArea)11,targetGraphic=new CustomGraphic()};
@@ -62,9 +71,9 @@ class MouseInputTests {
   var presetPanel=new MouseTouchPanel{PlayerID=0,sensors=new[]{preset}};
   Manager.InputManager.MouseTouchPanel[0]=presetPanel;
   int[,] outputs={{2560,1440},{1920,1080},{3840,2160},{2160,3840},{1440,2560},{1728,1117},{1080,1920}};
-  int[] renders={720,1080,1440,2160};
-  foreach(int rw in renders)for(int o=0;o<outputs.GetLength(0);o++) {
-   int rh=rw*16/9;Screen.width=outputs[o,0];Screen.height=outputs[o,1];
+  int[,] renders={{720,1280},{1080,1920},{1440,2560},{2160,3840},{1200,800},{901,901},{1001,777}};
+  for(int r=0;r<renders.GetLength(0);r++)for(int o=0;o<outputs.GetLength(0);o++) {
+   int rw=renders[r,0],rh=renders[r,1];Screen.width=outputs[o,0];Screen.height=outputs[o,1];
    Camera.main.targetTexture=new RenderTexture{name="Airmai scene render",width=rw,height=rh};
    float scale=Math.Min((float)Screen.width/rw,(float)Screen.height/rh);
    float x=(Screen.width-rw*scale)/2+630*rw/1080f*scale;

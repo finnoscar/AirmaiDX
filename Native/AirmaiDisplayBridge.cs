@@ -4,8 +4,8 @@ using MelonLoader;
 using UnityEngine;
 
 [assembly: MelonInfo(typeof(AirmaiDisplayBridge), "Airmai Display Bridge", "0.1.0", "AirmaiDX")]
-// The game window fills the chosen display. Only the game camera renders into
-// an optional smaller texture; a separate camera presents it to the full window.
+// Render the game scene independently of the output window. The presenter
+// fits the complete texture into the current client area without stretching.
 public sealed class AirmaiDisplayBridge : MelonMod {
     static RenderTexture scene;
     static Camera original,presenter;
@@ -21,7 +21,7 @@ public sealed class AirmaiDisplayBridge : MelonMod {
             string[] lines=File.ReadAllLines("C:\\AirmaiDisplay.cfg");
             int w,h;
             if(lines.Length!=3||lines[0]!="AIRMAI_DISPLAY_V1"||!int.TryParse(lines[1],out w)||!int.TryParse(lines[2],out h)||
-                w<360||w>4320||h<640||h>7680||Math.Abs((double)w/h-9.0/16)>.001)return;
+                w<1||w>7680||h<1||h>7680||w*h>4320*7680)return;
             Camera camera=Camera.main;
             if(camera==null||camera==presenter)return;
             bool bypass=Screen.width==w&&Screen.height==h;
@@ -61,11 +61,11 @@ public sealed class AirmaiDisplayBridge : MelonMod {
                 RenderTexture image=scene!=null?scene:source;
                 float width=destination!=null?destination.width:Screen.width;
                 float height=destination!=null?destination.height:Screen.height;
-                if(image==null||Math.Abs(width/height-(float)image.width/image.height)<.001f) {
+                if(image==null||(long)width*image.height==(long)height*image.width) {
                     Graphics.Blit(image,destination);
                 } else {
-                    // Preserve the portrait game's proportions on a landscape
-                    // Mac display; clear unused sides instead of stretching it.
+                    // Match AirmaiMouseInput.MapPoint, including subpixel bars
+                    // introduced by rounding an odd window size.
                     RenderTexture active=RenderTexture.active;
                     RenderTexture.active=destination;GL.PushMatrix();
                     try {

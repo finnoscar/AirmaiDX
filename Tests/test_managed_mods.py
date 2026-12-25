@@ -114,6 +114,7 @@ class ManagedModTests(unittest.TestCase):
 
     def testHelperLibraryAndOwnedHelpersDoNotQualifyAsUserMod(self):
         self.add('Library');self.add('OrdinaryMod','AirmaiControllerInput.dll')
+        self.add('OrdinaryMod','AirmaiHttpBridge.dll')
         self.assertIsNone(detect_mod(self.package))
 
     def testDuplicateProvidersAreNotSilentlySelected(self):
