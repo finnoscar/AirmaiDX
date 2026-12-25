@@ -1,12 +1,84 @@
-"""Disable only the known crashing Sinmai-Assist camera override for a launch."""
+"""Camera bridge session and temporary conflicting mod settings."""
 import re
+import tomllib
 from pathlib import Path
 import dnfile
 import pefile
 from game_identity import literal
-from storage import decode_text
+from storage import decode_text, ini_set
 
 CONFIG='Sinmai-Assist/config.yml'
+CAMERA_FLAGS=(
+    ('GameSystem.CustomCameraId','Disabled',True),
+    ('Tweaks.TimeSaving.CheckSkip','SkipStartupCameraCheck',False),
+)
+
+
+def checked_session(value):
+    """Never let an endpoint name a remote host or enter launch arguments."""
+    if value is None:return None
+    # A shared source uses the original session format. A second endpoint
+    # always belongs to the scanner and must be on another loopback port.
+    endpoints=value.split(',') if isinstance(value,str) and len(value)<=77 else []
+    if not 1<=len(endpoints)<=2 or any(
+            not re.fullmatch(r'[1-9][0-9]{3,4}:[0-9a-f]{32}',item)
+            or not 1024<=int(item.split(':')[0])<=65535 for item in endpoints
+    ) or len({item.split(':')[0] for item in endpoints})!=len(endpoints):
+        raise ValueError('摄像头连接无效，请重新启动游戏。')
+    return value
+
+
+def native_camera_config(text):
+    """Only for an opted-in launch. Keep the original startup camera check."""
+    for section,key,value in CAMERA_FLAGS:
+        if re.search(r'(?im)^[ \t]*\['+re.escape(section)+r'\][ \t]*(?:#.*)?\r?$',text):
+            text=ini_set(text,section,key,str(value).lower())
+    return text
+
+
+def restore_camera_fields(original,live):
+    """Undo session camera overrides after a mod reformats its TOML on disk."""
+    def table(doc,section):
+        for part in section.split('.'):
+            if not isinstance(doc,dict):return None
+            doc=doc.get(part)
+        return doc if isinstance(doc,dict) else None
+
+    try:
+        before=decode_text(original)[0]
+        text,encoding=decode_text(live)
+        initial=tomllib.loads(before)
+        applied=tomllib.loads(native_camera_config(before))
+        expected=tomllib.loads(text)
+        lines=text.splitlines(keepends=True)
+        for section,key,temporary in CAMERA_FLAGS:
+            old=table(initial,section)
+            current=table(expected,section)
+            if old is None or current is None or current.get(key) is not temporary:continue
+            if (table(applied,section) or {}).get(key) is not temporary:continue
+            if key in old and (not isinstance(old[key],bool) or old[key] is temporary):continue
+            # Only edit one unambiguous scalar under the exact table header.
+            in_table=False
+            matches=[]
+            for i,line in enumerate(lines):
+                if line.lstrip().startswith('['):
+                    in_table=bool(re.fullmatch(r'\s*\['+re.escape(section)+r'\]\s*(?:#.*)?',line.rstrip()))
+                elif in_table:
+                    m=re.fullmatch(r'([ \t]*'+re.escape(key)+r'[ \t]*=[ \t]*)(true|false)([ \t]*(?:#[^\r\n]*)?)(\r?\n)?',line)
+                    if m:matches.append((i,m))
+            if len(matches)!=1:continue
+            i,m=matches[0]
+            if key in old:
+                lines[i]=m[1]+str(old[key]).lower()+m[3]+(m[4] or '')
+                current[key]=old[key]
+            else:
+                lines[i]=m[3]+(m[4] or '') if m[3].strip() else ''
+                del current[key]
+        result=''.join(lines)
+        if tomllib.loads(result)==expected:return result.encode(encoding)
+    except (ValueError,UnicodeError):
+        pass
+    return live
 
 
 def affected_mod(path):

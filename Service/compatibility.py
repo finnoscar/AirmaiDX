@@ -102,7 +102,7 @@ def core_signature(package, *, ignored=()):
     names.update(p.name for p in package.iterdir() if p.suffix.lower() in ['.dll','.exe'])
     for folder in ['Sinmai_Data/Managed','Sinmai_Data/Plugins','MelonLoader','Mods','UserLibs','Plugins','UserData','Dependencies']:
         names.update(str(p.relative_to(package)) for p in (package/folder).rglob('*') if p.suffix.lower() in ['.dll','.exe'])
-    names.difference_update('Mods/'+name+'.dll' for name in ['AirmaiBootTrace','AirmaiDisplayTrace','AirmaiDisplayBridge','AirmaiHttpBridge','AirmaiHdxNativeTouch','AirmaiHdxNativeLed','AirmaiControllerInput','AirmaiMouseInput'])
+    names.difference_update('Mods/'+name+'.dll' for name in ['AirmaiBootTrace','AirmaiDisplayTrace','AirmaiDisplayBridge','AirmaiHttpBridge','AirmaiHdxNativeTouch','AirmaiHdxNativeLed','AirmaiControllerInput','AirmaiMouseInput','AirmaiCameraBridge'])
     names.difference_update(ignored)
     for name in sorted(names):
         path=package/name

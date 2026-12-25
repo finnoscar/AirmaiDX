@@ -17,6 +17,12 @@ The preview requires an Apple silicon Mac, macOS 15 or later, and Rosetta 2 for 
 
 AirmaiDX does not provide game files, accounts, machine credentials, or game services. Bring an installation you are authorized to use. This is an independent project and is not affiliated with SEGA.
 
+## Game camera on Mac
+
+In **Input & Controller → Camera**, choose a **Player Camera** for photos. The **QR Code Camera** uses the same device by default. For games that support scanning, you can select a second camera. To use a phone, connect it as a Mac camera first and click **Refresh Devices**. Click **Preview for 10 Seconds** beside either camera to check the picture and grant camera access.
+
+Turn on **Enable in Game** and keep AirmaiDX open while playing. Camera choices and the switch are saved for each game. The switch is off by default. AirmaiDX sends video locally without recording sound or saving images. The game and its mods may save or upload photos. **Stop Camera** ends sharing until the next launch.
+
 ## Window size on Mac
 
 Choose a preset or **Custom** under **Game Rendering Resolution**. Turn off **Fill Selected Display** to set **Window Scale**. At 0.75×, a 1000 × 1500 scene uses a 750 × 1125 pixel window. If the window would extend beyond the usable desktop, AirmaiDX scales it down to fit. You can move the window. To change its size, save a new scale and restart the game.

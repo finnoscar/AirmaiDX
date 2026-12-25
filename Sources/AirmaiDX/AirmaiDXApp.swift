@@ -800,6 +800,7 @@ struct ControllerView: View {
                     Text("手台输入正常时，鼠标触摸、外圈键和游戏内鼠标按钮会自动停用；输入中断后恢复。切换后请先松开鼠标。").font(.caption).foregroundStyle(.secondary)
                 }
             }
+            CameraPanel(camera: model.camera, gameID: model.game?.id).id(model.game?.id)
             if model.game != nil { KeyboardBindingsView() }
             ControllerDevicesView()
             Panel(title: "HDX", symbol: "gamecontroller") {

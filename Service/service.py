@@ -84,7 +84,7 @@ def main():
         elif op=='diagnostics':
             from diagnostics import collect
             result=collect(store,store.get(request['id']))
-        elif op=='start':result=runtime.start(store,args.runtime,request['id'],emit,ui_language=request.get('language','en'))
+        elif op=='start':result=runtime.start(store,args.runtime,request['id'],emit,ui_language=request.get('language','en'),camera_session=request.get('cameraSession'))
         elif op=='stop':result=runtime.stop(store,request['id'])
         elif op=='delete':result=runtime.delete_game(store,args.runtime,request['id'])
         elif op in ('allowStartupCheck','allowStartupChecks'):

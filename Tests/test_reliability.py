@@ -375,6 +375,40 @@ class ReliabilityTests(unittest.TestCase):
         # Exiting before any title evidence, including exit code 0, is a failure.
         self.assertEqual(state['phase'],'error')
 
+    def testCameraLaunchOnlyPassesTokenToGameAndRestoresSettings(self):
+        self.game['settings'].update(hdxEnabled=False,adxEnabled=False,mouseEnabled=False,networkEnabled=False)
+        self.store.update(self.game)
+        (self.root/'Prefix/drive_c').mkdir(parents=True)
+        mods=self.package/'Mods';mods.mkdir()
+        helper=self.store.root/'test-runtime/helpers';helper.mkdir(parents=True)
+        for folder in [helper,mods]:
+            (folder/'AirmaiCameraBridge.dll').write_bytes(b'camera helper fixture')
+        aqua=self.package/'AquaMai.toml'
+        original=b'[GameSystem.CustomCameraId]\r\nPhotoCamera=2\r\n[Tweaks.TimeSaving.CheckSkip]\r\nSkipStartupCameraCheck=true\r\n'
+        aqua.write_bytes(original)
+        fake=Mock();fake.poll.return_value=0;fake.returncode=0;fake.pid=123
+        screen=dict(display_uuid='main',main=True,CG_frame=dict(x=0,y=0,width=1920,height=1080))
+        token='50123:'+32*'a'
+        def check(command,**kwargs):
+            self.assertNotIn('AIRMAIDX_CAMERA_SESSION',kwargs['env'])
+            return SimpleNamespace(returncode=0)
+        def launch(command,**kwargs):
+            self.assertNotIn(token,' '.join(command))
+            self.assertEqual(kwargs['env']['AIRMAIDX_CAMERA_SESSION'],token)
+            self.assertIn(b'Disabled=true',aqua.read_bytes())
+            self.assertIn(b'SkipStartupCameraCheck=false',aqua.read_bytes())
+            return fake
+        with patch.dict(os.environ,AIRMAIDX_CAMERA_SESSION=token),patch('runtime.stop_wine'), \
+                patch('runtime.display_inventory',return_value=[screen]),patch('startup_checks.discover',return_value=[]), \
+                patch('runtime.subprocess.run',side_effect=check),patch('runtime.subprocess.Popen',side_effect=launch) as start:
+            runtime.session_run(self.store,helper.parent,self.game['id'])
+            self.assertNotIn('AIRMAIDX_CAMERA_SESSION',os.environ)
+        start.assert_called_once()
+        record=json.loads((self.root/'session.json').read_text())
+        self.assertFalse((Path(record['session'])/'service-error.log').exists())
+        self.assertNotIn(token,json.dumps(collect(self.store,self.game)))
+        self.assertEqual(aqua.read_bytes(),original)
+
     def testADXLaunchUsesTemporaryNativeConfigAndRestoresImportedValues(self):
         import base64
         from controller_protocols import select_endpoints

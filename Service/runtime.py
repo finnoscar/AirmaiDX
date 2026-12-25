@@ -171,7 +171,7 @@ def _prepare(store,runtime,game_id,emit):
     mods=pkg/'Mods'
     if not detect_mod(pkg) or not (pkg/'MelonLoader/net35/MelonLoader.dll').is_file():
         raise ValueError('游戏包缺少 MelonLoader 或可识别的 MelonLoader 模组，请在诊断页查看缺失的组件。')
-    for name in ['AirmaiBootTrace.dll','AirmaiDisplayTrace.dll','AirmaiDisplayBridge.dll','AirmaiHttpBridge.dll']:
+    for name in ['AirmaiBootTrace.dll','AirmaiDisplayTrace.dll','AirmaiDisplayBridge.dll','AirmaiHttpBridge.dll','AirmaiCameraBridge.dll']:
         shutil.copy2(runtime/'helpers'/name,mods/name)
     preset=json.loads((runtime/'sdez170-preset.json').read_text())
     config=pkg/'AquaMai.toml'
@@ -288,7 +288,9 @@ def require_idle(store,game):
 
 
 @serialized
-def start(store,runtime,game_id,emit=lambda *_:None,ui_language='en'):
+def start(store,runtime,game_id,emit=lambda *_:None,ui_language='en',camera_session=None):
+    from camera_compatibility import checked_session
+    camera_session=checked_session(camera_session)
     game=store.get(game_id)
     if session_status(store,game)['running']:return dict(status='running')
     require_package(store,game)
@@ -336,6 +338,8 @@ def start(store,runtime,game_id,emit=lambda *_:None,ui_language='en'):
     disabled_count=len(disabled_input_mods)
     with (root/'manager.log').open('ab') as log:
         session_env=dict(os.environ,AIRMAIDX_UI_LANGUAGE=ui_language if ui_language in ['en','ja','zh-Hans'] else 'en')
+        session_env.pop('AIRMAIDX_CAMERA_SESSION',None)
+        if camera_session:session_env['AIRMAIDX_CAMERA_SESSION']=camera_session
         child=subprocess.Popen(own_command('--session',game_id,'--root',str(store.root),'--runtime',str(runtime)),stdout=log,stderr=log,start_new_session=True,env=session_env)
     for _ in range(50):
         if child.poll() is not None:raise RuntimeError('启动服务未能就绪，请检查诊断记录。')
@@ -654,6 +658,8 @@ def cleanup_session(store,runtime,game,session,record,game_process,children,file
     atomic_json(store.game_root(game)/'session.json',record)
 
 def session_run(store,runtime,game_id):
+    from camera_compatibility import checked_session, native_camera_config
+    camera_session=checked_session(os.environ.pop('AIRMAIDX_CAMERA_SESSION',None))
     game=store.get(game_id);root=store.game_root(game);pkg=store.require_package(game);prefix=root/'Prefix'
     session=root/'Sessions'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f');session.mkdir(parents=True)
     record=dict(manager_pid=os.getpid(),session=str(session),phase='starting',message='正在启动',started=now())
@@ -766,14 +772,20 @@ def session_run(store,runtime,game_id):
             for key,value in [('DummyTouchPanel','0' if native_touch else '1'),('DummyLED','1')]:
                 text=ini_set(text,existing_section_for_key(text,key,'AM'),key,value)
             overrides=[('mai2.ini',text.encode(encoding))]
-            if adx:
+            if camera_session:
+                helper='AirmaiCameraBridge.dll'
+                if not (pkg/'Mods'/helper).is_file() or digest(pkg/'Mods'/helper)!=digest(runtime/'helpers'/helper):
+                    raise ValueError('摄像头组件不可用，请修复运行环境。')
+            if adx or camera_session:
                 aqua=pkg/'AquaMai.toml'
                 if aqua.exists():
                     a,ae=decode_text(aqua.read_bytes())
                     # Native and Wine readers must not consume the same HID.
-                    for section in ['GameSystem.AdxHidInput','GameSystem.MaimollerIO']:
-                        a=ini_set(a,section,'Disabled','true')
-                    overrides.append(('AquaMai.toml',a.encode(ae)))
+                    if adx:
+                        for section in ['GameSystem.AdxHidInput','GameSystem.MaimollerIO']:
+                            a=ini_set(a,section,'Disabled','true')
+                    if camera_session:a=native_camera_config(a)
+                    if a.encode(ae)!=aqua.read_bytes():overrides.append(('AquaMai.toml',a.encode(ae)))
             common=pkg/'config_common.json'
             data=json.loads(decode_text(common.read_bytes())[0]) if common.exists() else {}
             if hdx:
@@ -817,7 +829,7 @@ def session_run(store,runtime,game_id):
                     overrides.append((camera_config,camera))
             except (OSError,ValueError) as error:
                 (session/'camera-compatibility.log').write_text(f'无法检查 Sinmai-Assist 摄像头设置：{type(error).__name__}\n')
-            store.apply_launch_configs(game,session,overrides)
+            store.apply_launch_configs(game,session,overrides,camera_enabled=bool(camera_session))
             if camera is not None:
                 (session/'camera-compatibility.log').write_text('本次暂停 Sinmai-Assist 的自定义摄像头编号。保留游戏原有的摄像头和登录设置。\n')
             mouse=configure_mouse(runtime,pkg,drive,settings,hdx or adx,os.environ.get('AIRMAIDX_UI_LANGUAGE','en'))
@@ -901,7 +913,8 @@ def session_run(store,runtime,game_id):
             command=['/usr/bin/sandbox-exec','-f',str(sb),'/usr/bin/env',*assignments,str(runtime/'wine/bin/wine'),str(drive/'AirmaiGameLauncher.exe')]
             for label in ['game-stdout','game-stderr']:
                 f=(session/(label+'.log')).open('wb');files.append(f)
-            game_process=subprocess.Popen(command,cwd=pkg,env=env,stdout=files[-2],stderr=files[-1],start_new_session=True)
+            game_env=dict(env,AIRMAIDX_CAMERA_SESSION=camera_session) if camera_session else env
+            game_process=subprocess.Popen(command,cwd=pkg,env=game_env,stdout=files[-2],stderr=files[-1],start_new_session=True)
             record.update(phase='starting',message='正在初始化游戏，请等待自检',game_pid=game_process.pid);atomic_json(state_path,record)
             placed=False;next_placement=time.monotonic()+(15 if settings['fillDisplay'] else 1)
             title_verified=False

@@ -35,6 +35,8 @@ Tools/.venv-portable/bin/python Tools/build_app.py \
 Tools/.venv-portable/bin/python Tools/package_dmg.py --skip-build
 ```
 
+After updating from an older checkout, run a full build before using `--ui-only` or `--skip-worker`. The camera permission description, native helpers and background service must match the new UI.
+
 The build produces `build/AirmaiDX.app`. With those resources present, open `AirmaiDX.xcodeproj` and choose the **AirmaiDX macOS** scheme to develop in Xcode. The disk image script verifies the app, creates the image in `dist`, mounts it read-only to check the contents, and writes a SHA-256 checksum. It does not notarize the result.
 
 The app ships its worker, AirmaiDX’s helpers, and the chart audio decoder. It downloads the separate Windows runtime only when the user chooses **Download and Install** during setup. `Resources/Runtime/runtime-downloads.json` identifies the upstream downloads, versions, sizes, and hashes. Do not place local game files, runtime archives, credentials, or signing material in the source tree.

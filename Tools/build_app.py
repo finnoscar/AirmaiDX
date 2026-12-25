@@ -109,10 +109,11 @@ def main():
     run(['swiftc','-target','arm64-apple-macos15.0',ROOT/'Native/LibraryTrash.swift','-o',RUNTIME/'helpers/library-trash'])
     run(['clang','-arch','x86_64','-mmacosx-version-min=15.0','-dynamiclib','-Wl,-install_name,@rpath/AirmaiNetworkInterface.dylib','-O2','-Wall','-Wextra','-Werror',ROOT/'Native/NetworkInterface.c','-o',RUNTIME/'helpers/AirmaiNetworkInterface.dylib'])
     run(['codesign','--force','--sign','-',RUNTIME/'helpers/AirmaiNetworkInterface.dylib'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    for source in ['AirmaiBootTrace','AirmaiHdxNativeTouch','AirmaiHdxNativeLed','AirmaiDisplayTrace','AirmaiDisplayBridge','AirmaiHttpBridge','AirmaiControllerInput','AirmaiMouseInput']:
+    for source in ['AirmaiBootTrace','AirmaiHdxNativeTouch','AirmaiHdxNativeLed','AirmaiDisplayTrace','AirmaiDisplayBridge','AirmaiHttpBridge','AirmaiControllerInput','AirmaiMouseInput','AirmaiCameraBridge']:
+        extra = [ROOT/'Native/AirmaiCameraStream.cs'] if source == 'AirmaiCameraBridge' else []
         run([a.dotnet,compiler,
              '/nologo','/target:library','/nostdlib+','/optimize+','/deterministic+','/out:'+str(RUNTIME/'helpers'/(source+'.dll')),
-             *['/reference:'+str(r) for r in references],ROOT/'Native'/(source+'.cs')])
+             *['/reference:'+str(r) for r in references],ROOT/'Native'/(source+'.cs'),*extra])
     for name in ('sdez170-preset.json','runtime-downloads.json'):
         shutil.copy2(ROOT/'Resources/Runtime'/name,RUNTIME/name)
     shutil.copy2(ROOT/'LICENSE',RUNTIME/'Licenses/AirmaiDX-LICENSE.txt')
@@ -128,6 +129,7 @@ def main():
     info=dict(CFBundleName='AirmaiDX',CFBundleDisplayName='AirmaiDX',CFBundleIdentifier='com.airmai.AirmaiDX',CFBundleExecutable='AirmaiDX',
               CFBundlePackageType='APPL',CFBundleShortVersionString='0.2.14',CFBundleVersion='24',LSMinimumSystemVersion='15.0',NSHighResolutionCapable=True,
               CFBundleIconName='AppIcon',CFBundleIconFile='AppIcon',
+              NSCameraUsageDescription='AirmaiDX 使用摄像头预览画面，供游戏拍照和扫描二维码。不会使用麦克风。',
               NSLocalNetworkUsageDescription='连接同一网络中的 iPhone 读卡伴侣。',NSBonjourServices=['_airmai-card._tcp.'],NSPrincipalClass='NSApplication',NSHumanReadableCopyright='AirmaiDX · Preview')
     with (CONTENTS/'Info.plist').open('wb') as f:plistlib.dump(info,f)
     from validate_portability import remove_build_rpaths

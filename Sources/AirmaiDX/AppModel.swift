@@ -68,6 +68,7 @@ enum Page: String, CaseIterable, Identifiable {
     private var musicScanID: UUID?
     private var catalogGameID: String?
     let worker = WorkerClient()
+    let camera = GameCamera()
     var game: GameInstallation? { games.first { $0.id == selectedID } }
     var running: Bool { session?.running == true }
     private var timer: Timer?
@@ -124,6 +125,7 @@ enum Page: String, CaseIterable, Identifiable {
         UserDefaults.standard.set(game.id, forKey: "selectedGame")
         if let state: SessionStatus = try? await worker.request("status", ["id": game.id]), self.game?.id == game.id {
             session = state
+            if !state.running { camera.sessionStopped(game.id) }
             if let watch = watchedLaunch, watch.gameID == game.id, let path = state.sessionPath, path != watch.previousSession {
                 if state.phase == "error", !state.running, setupModal == nil {
                     watchedLaunch = nil
@@ -262,7 +264,18 @@ enum Page: String, CaseIterable, Identifiable {
             }
             if run.intent == .launch {
                 let previous: SessionStatus? = try? await worker.request("status", ["id": game.id])
-                let result: [String: String] = try await worker.request("start", ["id": game.id, "language": AppLanguage.current.rawValue], progress: progress)
+                var payload: [String: Any] = ["id": game.id, "language": AppLanguage.current.rawValue]
+                if previous?.running != true { payload["cameraSession"] = try await camera.prepareLaunch(game.id) }
+                let result: [String: String]
+                do {
+                    result = try await worker.request("start", payload, progress: progress)
+                    if payload["cameraSession"] != nil {
+                        if result["status"] == "starting" { camera.didLaunch(game.id) } else { camera.stop() }
+                    }
+                } catch {
+                    if payload["cameraSession"] != nil { camera.stop() }
+                    throw error
+                }
                 watchedLaunch = (game.id, previous?.sessionPath)
                 if let value = result["disabledMods"], let count = Int(value), count > 0 {
                     notice = L10n.format("已停用 %lld 个不兼容模组，可在「诊断与恢复」查看。", count)
